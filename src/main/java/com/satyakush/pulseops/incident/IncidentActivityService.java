@@ -34,8 +34,8 @@ public class IncidentActivityService {
         if (actor == null || actor.isBlank()) {
             actor = "system";
         }
-        if (actor.length() > 120) {
-            actor = actor.substring(0, 120);
+        if (actor.codePointCount(0, actor.length()) > 120) {
+            actor = actor.substring(0, actor.offsetByCodePoints(0, 120));
         }
 
         IncidentActivity activity = new IncidentActivity(
