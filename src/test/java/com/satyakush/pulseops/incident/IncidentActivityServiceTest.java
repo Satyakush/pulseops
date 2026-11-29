@@ -76,6 +76,20 @@ class IncidentActivityServiceTest {
     }
 
     @Test
+    void truncatesActorByCodePointWithoutSplittingSurrogatePairs() {
+        String actor = "a".repeat(119) + "😀" + "z";
+        IncidentActivityService unicodeActorService =
+                new IncidentActivityService(repository, () -> actor);
+
+        IncidentActivity saved = unicodeActorService.record(
+                UUID.randomUUID(), IncidentActivityAction.CREATED, "created");
+
+        assertThat(saved.actor()).isEqualTo("a".repeat(119) + "😀");
+        assertThat(saved.actor().codePointCount(0, saved.actor().length())).isEqualTo(120);
+        assertThat(saved.actor()).doesNotContain("\uFFFD");
+    }
+
+    @Test
     void acceptsActivitySummaryAtMaximumStorageLength() {
         String summary = "x".repeat(500);
 
