@@ -34,6 +34,26 @@ class IncidentActivityServiceTest {
     }
 
     @Test
+    void acceptsSummaryWithFiveHundredSupplementaryUnicodeCharacters() {
+        String summary = "😀".repeat(500);
+
+        IncidentActivity saved = service.record(
+                UUID.randomUUID(), IncidentActivityAction.CREATED, summary);
+
+        assertThat(saved.summary()).isEqualTo(summary);
+        assertThat(saved.summary().codePointCount(0, saved.summary().length())).isEqualTo(500);
+    }
+
+    @Test
+    void rejectsSummaryWithMoreThanFiveHundredUnicodeCodePoints() {
+        String summary = "😀".repeat(501);
+
+        assertThatExceptionOfType(IllegalArgumentException.class)
+                .isThrownBy(() -> service.record(UUID.randomUUID(), IncidentActivityAction.CREATED, summary))
+                .withMessage("activity summary must be at most 500 characters");
+    }
+
+    @Test
     void rejectsActivitySummaryLongerThanStorageContract() {
         assertThatExceptionOfType(IllegalArgumentException.class)
                 .isThrownBy(() -> service.record(UUID.randomUUID(), IncidentActivityAction.CREATED, "x".repeat(501)))
