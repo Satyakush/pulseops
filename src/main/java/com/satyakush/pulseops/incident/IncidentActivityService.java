@@ -27,7 +27,7 @@ public class IncidentActivityService {
         if (normalizedSummary.isEmpty()) {
             throw new IllegalArgumentException("activity summary must not be blank");
         }
-        if (normalizedSummary.length() > 500) {
+        if (normalizedSummary.codePointCount(0, normalizedSummary.length()) > 500) {
             throw new IllegalArgumentException("activity summary must be at most 500 characters");
         }
         String actor = actorProvider.currentActor();
