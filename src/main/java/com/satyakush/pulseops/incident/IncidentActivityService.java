@@ -23,7 +23,7 @@ public class IncidentActivityService {
         if (action == null) {
             throw new IllegalArgumentException("activity action is required");
         }
-        String normalizedSummary = summary == null ? "" : summary.trim();
+        String normalizedSummary = summary == null ? "" : summary.strip();
         if (normalizedSummary.isEmpty()) {
             throw new IllegalArgumentException("activity summary must not be blank");
         }
