@@ -34,6 +34,22 @@ class IncidentActivityServiceTest {
     }
 
     @Test
+    void stripsUnicodeWhitespaceAroundActivitySummary() {
+        IncidentActivity saved = service.record(
+                UUID.randomUUID(), IncidentActivityAction.CREATED, "\u2003Incident opened\u2003");
+
+        assertThat(saved.summary()).isEqualTo("Incident opened");
+    }
+
+    @Test
+    void rejectsSummaryContainingOnlyUnicodeWhitespace() {
+        assertThatExceptionOfType(IllegalArgumentException.class)
+                .isThrownBy(() -> service.record(
+                        UUID.randomUUID(), IncidentActivityAction.CREATED, "\u2003\u2003"))
+                .withMessage("activity summary must not be blank");
+    }
+
+    @Test
     void acceptsSummaryWithFiveHundredSupplementaryUnicodeCharacters() {
         String summary = "😀".repeat(500);
 
