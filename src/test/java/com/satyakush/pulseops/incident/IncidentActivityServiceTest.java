@@ -50,6 +50,36 @@ class IncidentActivityServiceTest {
     }
 
     @Test
+    void stripsNonBreakingAndNarrowNoBreakSpacesAroundSummary() {
+        IncidentActivity nonBreaking = service.record(
+                UUID.randomUUID(), IncidentActivityAction.CREATED, "\u00A0Incident opened\u00A0");
+        IncidentActivity narrowNoBreak = service.record(
+                UUID.randomUUID(), IncidentActivityAction.CREATED, "\u202FIncident resolved\u202F");
+
+        assertThat(nonBreaking.summary()).isEqualTo("Incident opened");
+        assertThat(narrowNoBreak.summary()).isEqualTo("Incident resolved");
+    }
+
+    @Test
+    void rejectsSummaryContainingOnlyNonBreakingSpaces() {
+        assertThatExceptionOfType(IllegalArgumentException.class)
+                .isThrownBy(() -> service.record(
+                        UUID.randomUUID(), IncidentActivityAction.CREATED, "\u00A0\u202F"))
+                .withMessage("activity summary must not be blank");
+    }
+
+    @Test
+    void treatsUnicodeWhitespaceOnlyActorAsSystem() {
+        IncidentActivityService unicodeBlankActorService =
+                new IncidentActivityService(repository, () -> "\u00A0\u202F");
+
+        IncidentActivity saved = unicodeBlankActorService.record(
+                UUID.randomUUID(), IncidentActivityAction.CREATED, "created");
+
+        assertThat(saved.actor()).isEqualTo("system");
+    }
+
+    @Test
     void acceptsSummaryWithFiveHundredSupplementaryUnicodeCharacters() {
         String summary = "😀".repeat(500);
 
