@@ -23,7 +23,7 @@ public class IncidentActivityService {
         if (action == null) {
             throw new IllegalArgumentException("activity action is required");
         }
-        String normalizedSummary = summary == null ? "" : summary.strip();
+        String normalizedSummary = summary == null ? "" : stripUnicodeWhitespace(summary);
         if (normalizedSummary.isEmpty()) {
             throw new IllegalArgumentException("activity summary must not be blank");
         }
@@ -31,7 +31,7 @@ public class IncidentActivityService {
             throw new IllegalArgumentException("activity summary must be at most 500 characters");
         }
         String actor = actorProvider.currentActor();
-        if (actor == null || actor.isBlank()) {
+        if (actor == null || stripUnicodeWhitespace(actor).isEmpty()) {
             actor = "system";
         }
         if (actor.codePointCount(0, actor.length()) > 120) {
@@ -41,6 +41,30 @@ public class IncidentActivityService {
         IncidentActivity activity = new IncidentActivity(
                 UUID.randomUUID(), incidentId, action, actor, normalizedSummary, OffsetDateTime.now());
         return repository.save(activity);
+    }
+
+    private static String stripUnicodeWhitespace(String value) {
+        int start = 0;
+        int end = value.length();
+        while (start < end) {
+            int codePoint = value.codePointAt(start);
+            if (!isUnicodeWhitespace(codePoint)) {
+                break;
+            }
+            start += Character.charCount(codePoint);
+        }
+        while (start < end) {
+            int codePoint = value.codePointBefore(end);
+            if (!isUnicodeWhitespace(codePoint)) {
+                break;
+            }
+            end -= Character.charCount(codePoint);
+        }
+        return value.substring(start, end);
+    }
+
+    private static boolean isUnicodeWhitespace(int codePoint) {
+        return Character.isWhitespace(codePoint) || Character.isSpaceChar(codePoint);
     }
 
     public List<IncidentActivity> findForIncident(UUID incidentId) {
