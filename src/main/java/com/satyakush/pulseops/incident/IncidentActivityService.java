@@ -31,7 +31,8 @@ public class IncidentActivityService {
             throw new IllegalArgumentException("activity summary must be at most 500 characters");
         }
         String actor = actorProvider.currentActor();
-        if (actor == null || stripUnicodeWhitespace(actor).isEmpty()) {
+        actor = actor == null ? "" : stripUnicodeWhitespace(actor);
+        if (actor.isEmpty()) {
             actor = "system";
         }
         if (actor.codePointCount(0, actor.length()) > 120) {
