@@ -130,6 +130,17 @@ class IncidentActivityServiceTest {
     }
 
     @Test
+    void normalizesUnicodeWhitespaceAroundActorName() {
+        IncidentActivityService paddedActorService =
+                new IncidentActivityService(repository, () -> "\u00A0\u2003operator\u202F\u00A0");
+
+        IncidentActivity saved = paddedActorService.record(
+                UUID.randomUUID(), IncidentActivityAction.CREATED, "created");
+
+        assertThat(saved.actor()).isEqualTo("operator");
+    }
+
+    @Test
     void truncatesActorToStorageLimit() {
         String longActor = "a".repeat(121);
         IncidentActivityService longActorService =
