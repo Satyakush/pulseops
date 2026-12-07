@@ -69,6 +69,31 @@ class IncidentActivityServiceTest {
     }
 
     @Test
+    void stripsUnicodeNextLineWhitespaceAroundSummaryAndActor() {
+        IncidentActivity summary = service.record(
+                UUID.randomUUID(), IncidentActivityAction.CREATED, "\u0085Incident opened\u0085");
+        IncidentActivityService paddedActorService =
+                new IncidentActivityService(repository, () -> "\u0085operator\u0085");
+
+        IncidentActivity actor = paddedActorService.record(
+                UUID.randomUUID(), IncidentActivityAction.CREATED, "created");
+
+        assertThat(summary.summary()).isEqualTo("Incident opened");
+        assertThat(actor.actor()).isEqualTo("operator");
+    }
+
+    @Test
+    void treatsUnicodeNextLineOnlyActorAsSystem() {
+        IncidentActivityService nextLineActorService =
+                new IncidentActivityService(repository, () -> "\u0085\u0085");
+
+        IncidentActivity saved = nextLineActorService.record(
+                UUID.randomUUID(), IncidentActivityAction.CREATED, "created");
+
+        assertThat(saved.actor()).isEqualTo("system");
+    }
+
+    @Test
     void treatsUnicodeWhitespaceOnlyActorAsSystem() {
         IncidentActivityService unicodeBlankActorService =
                 new IncidentActivityService(repository, () -> "\u00A0\u202F");
