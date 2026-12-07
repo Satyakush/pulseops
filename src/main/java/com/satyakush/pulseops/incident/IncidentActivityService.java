@@ -65,7 +65,10 @@ public class IncidentActivityService {
     }
 
     private static boolean isUnicodeWhitespace(int codePoint) {
-        return Character.isWhitespace(codePoint) || Character.isSpaceChar(codePoint);
+        // Java's Character helpers omit U+0085 (NEXT LINE), which is in Unicode White_Space.
+        return codePoint == 0x0085
+                || Character.isWhitespace(codePoint)
+                || Character.isSpaceChar(codePoint);
     }
 
     public List<IncidentActivity> findForIncident(UUID incidentId) {
