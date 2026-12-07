@@ -15,7 +15,7 @@ The endpoint uses zero-based pages. Keep `size` in the supported range of 1–10
 GET /api/v1/incidents/{incidentId}/activity/page?page=0&size=20&action=STATUS_CHANGED
 ```
 
-The documented action values are `CREATED`, `DETAILS_UPDATED`, and `STATUS_CHANGED`. Filtering should occur before pagination so that the total count and page contents describe the same filtered set.
+The documented action values are `CREATED`, `DETAILS_UPDATED`, and `STATUS_CHANGED`. Filtering should occur before pagination so that the total count and page contents describe the same filtered set. Activity summaries and actor names are trimmed using Unicode whitespace rules, including non-breaking spaces and NEXT LINE (`U+0085`). Summary length is limited to 500 Unicode code points; actor names are limited to 120 Unicode code points.
 
 ## Interpreting results
 
