@@ -373,4 +373,19 @@ class IncidentControllerTest {
                 .andExpect(jsonPath("$.totalPages", is(2)));
     }
 
+    @Test void paginatedActivityEndpointRejectsUnknownActionWithSafeBadRequest() throws Exception {
+        mockMvc.perform(get("/api/v1/incidents/{id}/activity/page", UUID.randomUUID())
+                        .param("action", "NOT_A_REAL_ACTION"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status", is(400)))
+                .andExpect(jsonPath("$.message", is("Invalid value for parameter 'action'")));
+    }
+
+    @Test void activityEndpointRejectsMalformedIncidentIdWithSafeBadRequest() throws Exception {
+        mockMvc.perform(get("/api/v1/incidents/{id}/activity/page", "not-a-uuid"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status", is(400)))
+                .andExpect(jsonPath("$.message", is("Invalid value for parameter 'incidentId'")));
+    }
+
 }
