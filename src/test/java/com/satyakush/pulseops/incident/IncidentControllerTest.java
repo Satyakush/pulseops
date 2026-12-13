@@ -397,6 +397,22 @@ class IncidentControllerTest {
                 .andExpect(jsonPath("$.message", is("Invalid value for parameter 'size'")));
     }
 
+    @Test void paginatedActivityEndpointRejectsPageIntegerOverflowWithSafeBadRequest() throws Exception {
+        mockMvc.perform(get("/api/v1/incidents/{id}/activity/page", UUID.randomUUID())
+                        .param("page", "2147483648"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status", is(400)))
+                .andExpect(jsonPath("$.message", is("Invalid value for parameter 'page'")));
+    }
+
+    @Test void paginatedActivityEndpointRejectsSizeIntegerOverflowWithSafeBadRequest() throws Exception {
+        mockMvc.perform(get("/api/v1/incidents/{id}/activity/page", UUID.randomUUID())
+                        .param("size", "2147483648"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status", is(400)))
+                .andExpect(jsonPath("$.message", is("Invalid value for parameter 'size'")));
+    }
+
     @Test void activityEndpointRejectsMalformedIncidentIdWithSafeBadRequest() throws Exception {
         mockMvc.perform(get("/api/v1/incidents/{id}/activity/page", "not-a-uuid"))
                 .andExpect(status().isBadRequest())
