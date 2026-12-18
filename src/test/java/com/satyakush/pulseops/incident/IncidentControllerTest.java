@@ -464,4 +464,21 @@ class IncidentControllerTest {
                 .andExpect(jsonPath("$.status", is(400)))
                 .andExpect(jsonPath("$.message", is("Invalid value for parameter 'id'")));
     }
+
+    @Test
+    void incidentSearchRejectsMalformedFilterSeverityAndServiceIdWithSafeBadRequest() throws Exception {
+        for (String endpoint : java.util.List.of("/api/v1/incidents", "/api/v1/incidents/page")) {
+            for (String[] invalidParameter : java.util.List.of(
+                    new String[]{"filter", "IN_PROGRESS"},
+                    new String[]{"severity", "URGENT"},
+                    new String[]{"serviceId", "not-a-uuid"})) {
+                String parameter = invalidParameter[0];
+                mockMvc.perform(get(endpoint).param(parameter, invalidParameter[1]))
+                        .andExpect(status().isBadRequest())
+                        .andExpect(jsonPath("$.status", is(400)))
+                        .andExpect(jsonPath("$.message",
+                                is("Invalid value for parameter '" + parameter + "'")));
+            }
+        }
+    }
 }
