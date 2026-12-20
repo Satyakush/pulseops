@@ -16,7 +16,8 @@ public interface IncidentRepository {
                         ? incident.status() != IncidentStatus.RESOLVED : incident.status() == IncidentStatus.RESOLVED))
                 .filter(incident -> severity == null || incident.severity() == severity)
                 .filter(incident -> serviceId == null || incident.serviceId().equals(serviceId))
-                .sorted(Comparator.comparing(Incident::createdAt).reversed())
+                .sorted(Comparator.comparing(Incident::createdAt).reversed()
+                        .thenComparing(Incident::id))
                 .toList();
         long offset = (long) page * size;
         int from = (int) Math.min(offset, filtered.size());
