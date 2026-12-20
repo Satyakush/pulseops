@@ -59,7 +59,7 @@ public class JpaIncidentRepository implements IncidentRepository {
             return criteriaBuilder.and(predicates.toArray(Predicate[]::new));
         };
         Page<IncidentEntity> result = repository.findAll(specification,
-                PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt")));
+                PageRequest.of(page, size, Sort.by(Sort.Order.desc("createdAt"), Sort.Order.asc("id"))));
         return new IncidentPage(result.getContent().stream().map(IncidentEntity::toDomain).toList(),
                 result.getNumber(), result.getSize(), result.getTotalElements(), result.getTotalPages());
     }
