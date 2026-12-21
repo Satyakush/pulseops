@@ -86,6 +86,26 @@ class JpaIncidentRepositoryTest {
     }
 
     @Test
+    void databasePageUsesStableIdTieBreakerWhenCreationTimesMatch() {
+        UUID serviceId = UUID.randomUUID();
+        OffsetDateTime createdAt = OffsetDateTime.parse("2026-10-12T12:00:00Z");
+        Incident higherId = new Incident(
+                UUID.fromString("00000000-0000-0000-0000-000000000002"), serviceId,
+                "Higher ID", null, IncidentSeverity.HIGH, IncidentStatus.OPEN, createdAt);
+        Incident lowerId = new Incident(
+                UUID.fromString("00000000-0000-0000-0000-000000000001"), serviceId,
+                "Lower ID", null, IncidentSeverity.HIGH, IncidentStatus.OPEN, createdAt);
+
+        repository.save(higherId);
+        repository.save(lowerId);
+
+        IncidentPage result = repository.findPage(0, 2, null, null, serviceId);
+
+        assertThat(result.items()).containsExactly(lowerId, higherId);
+        assertThat(result.totalElements()).isEqualTo(2);
+    }
+
+    @Test
     void databasePageAppliesFiltersAndOrdersNewestFirst() {
         UUID serviceId = UUID.randomUUID();
         Incident older = new Incident(UUID.randomUUID(), serviceId, "Older", null,
