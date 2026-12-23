@@ -61,3 +61,14 @@ Expected behavior:
 | Valid request | HTTP 200 with pagination metadata |
 
 For a support investigation, capture the incident ID, page, size, response status, and `X-Request-Id` header. Do not include authentication tokens in logs or support tickets.
+
+## Ordering guarantees
+
+Incident list and paginated responses use the same ordering contract: newest
+`createdAt` first, with incident UUID ascending as a deterministic tie-breaker.
+The tie-breaker matters when multiple incidents share the same timestamp; without
+it, records can move between adjacent pages across repeated requests.
+
+When changing the ordering or adding another filter, keep the in-memory and
+database repository implementations aligned and retain tests for equal
+timestamps, empty filtered results, and pages beyond the final result.
