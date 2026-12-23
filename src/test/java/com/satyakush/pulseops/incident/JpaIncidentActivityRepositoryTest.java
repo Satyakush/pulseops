@@ -159,4 +159,24 @@ class JpaIncidentActivityRepositoryTest {
         return new IncidentActivity(UUID.randomUUID(), incidentId, IncidentActivityAction.CREATED,
                 "operator", summary, OffsetDateTime.parse(timestamp));
     }
+    @Test
+    void returnsEmptyFilteredActivityPageBeyondLastMatch() {
+        UUID incidentId = UUID.randomUUID();
+        repository.save(new IncidentActivity(UUID.randomUUID(), incidentId, IncidentActivityAction.CREATED,
+                "operator", "created", OffsetDateTime.parse("2026-10-14T10:00:00Z")));
+        repository.save(new IncidentActivity(UUID.randomUUID(), incidentId, IncidentActivityAction.STATUS_CHANGED,
+                "operator", "resolved", OffsetDateTime.parse("2026-10-14T11:00:00Z")));
+        entityRepository.flush();
+        entityManager.clear();
+
+        IncidentActivityPage result = repository.findPageByIncidentId(
+                incidentId, IncidentActivityAction.STATUS_CHANGED, 2, 1);
+
+        assertThat(result.items()).isEmpty();
+        assertThat(result.page()).isEqualTo(2);
+        assertThat(result.size()).isEqualTo(1);
+        assertThat(result.totalElements()).isEqualTo(1);
+        assertThat(result.totalPages()).isEqualTo(1);
+    }
+
 }
