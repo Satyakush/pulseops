@@ -121,4 +121,19 @@ class JpaIncidentRepositoryTest {
         assertThat(result.totalElements()).isEqualTo(2);
         assertThat(result.totalPages()).isEqualTo(2);
     }
+    @Test
+    void returnsEmptyPageBeyondLastIncidentWhilePreservingTotals() {
+        UUID serviceId = UUID.randomUUID();
+        repository.save(new Incident(UUID.randomUUID(), serviceId, "Only incident", null,
+                IncidentSeverity.MEDIUM, IncidentStatus.OPEN,
+                OffsetDateTime.parse("2026-10-12T10:00:00Z")));
+        IncidentPage result = repository.findPage(4, 2, null, null, serviceId);
+
+        assertThat(result.items()).isEmpty();
+        assertThat(result.page()).isEqualTo(4);
+        assertThat(result.size()).isEqualTo(2);
+        assertThat(result.totalElements()).isEqualTo(1);
+        assertThat(result.totalPages()).isEqualTo(1);
+    }
+
 }
