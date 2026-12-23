@@ -136,4 +136,18 @@ class JpaIncidentRepositoryTest {
         assertThat(result.totalPages()).isEqualTo(1);
     }
 
+    @Test
+    void returnsZeroTotalsWhenIncidentFiltersMatchNothing() {
+        UUID serviceId = UUID.randomUUID();
+        repository.save(new Incident(UUID.randomUUID(), serviceId, "Open incident", null,
+                IncidentSeverity.LOW, IncidentStatus.OPEN, OffsetDateTime.now()));
+
+        IncidentPage result = repository.findPage(
+                0, 10, IncidentFilter.RESOLVED, IncidentSeverity.CRITICAL, serviceId);
+
+        assertThat(result.items()).isEmpty();
+        assertThat(result.totalElements()).isZero();
+        assertThat(result.totalPages()).isZero();
+    }
+
 }
