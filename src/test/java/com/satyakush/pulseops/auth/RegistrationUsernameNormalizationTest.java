@@ -10,4 +10,14 @@ class RegistrationUsernameNormalizationTest {
         assertEquals("satyam", registered.username());
         assertTrue(users.findByUsernameIgnoreCase("SATYAM").isPresent());
     }
+    @Test void rejectsDuplicateUsernameAfterTrimAndCaseNormalization() {
+        var users = new InMemoryUserRepository();
+        var service = new RegistrationService(users, new BCryptPasswordHasher());
+        service.register(new RegisterRequest("satyam", "long-password"));
+
+        assertThrows(DuplicateUsernameException.class,
+                () -> service.register(new RegisterRequest("  SATYAM  ", "another-password")));
+        assertTrue(users.findByUsernameIgnoreCase("satyam").isPresent());
+    }
+
 }
