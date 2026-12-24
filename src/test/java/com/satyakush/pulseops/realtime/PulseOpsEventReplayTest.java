@@ -56,10 +56,13 @@ class PulseOpsEventReplayTest {
         PulseOpsEventStream stream = new PulseOpsEventStream();
         try {
             IntStream.range(0, 105).mapToObj(this::event).forEach(stream::broadcast);
-            List<PulseOpsEvent> replay = stream.eventsAfter(event(4).id().toString());
+            // Event 4 has expired from the 100-event buffer, so its cursor is rejected.
+            assertTrue(stream.eventsAfter(event(4).id().toString()).isEmpty());
 
-            assertEquals(100, replay.size());
-            assertEquals(event(5).id(), replay.getFirst().id());
+            // Event 5 is the oldest retained event; replay therefore returns 6..104.
+            List<PulseOpsEvent> replay = stream.eventsAfter(event(5).id().toString());
+            assertEquals(99, replay.size());
+            assertEquals(event(6).id(), replay.getFirst().id());
             assertEquals(event(104).id(), replay.getLast().id());
         } finally {
             stream.shutdown();
