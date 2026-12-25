@@ -53,6 +53,29 @@ class BearerAuthorizationIntegrationTest {
     }
 
     @Test
+    void operatorCanCreateServiceWithValidBearerToken() throws Exception {
+        when(sessions.authenticate("operator-token")).thenReturn(
+                new AuthenticatedUser(UUID.randomUUID(), "operator", AuthRole.OPERATOR));
+
+        mockMvc.perform(post("/api/v1/services")
+                        .header("Authorization", "Bearer operator-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\\"name\\":\\"orders-api\\",\\"description\\":\\"Order processing\\"}"))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void adminCanDeleteServiceWithValidBearerToken() throws Exception {
+        when(sessions.authenticate("admin-token")).thenReturn(
+                new AuthenticatedUser(UUID.randomUUID(), "admin", AuthRole.ADMIN));
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(
+                        "/api/v1/services/00000000-0000-0000-0000-000000000001")
+                        .header("Authorization", "Bearer admin-token"))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
     void expiredOrRevokedBearerTokenIsRejectedBeforeControllerExecution() throws Exception {
         when(sessions.authenticate("expired-token")).thenThrow(new SessionNotFoundException());
 
