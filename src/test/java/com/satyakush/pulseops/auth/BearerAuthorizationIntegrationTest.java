@@ -60,7 +60,7 @@ class BearerAuthorizationIntegrationTest {
         mockMvc.perform(post("/api/v1/services")
                         .header("Authorization", "Bearer operator-token")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\\"name\\":\\"orders-api\\",\\"description\\":\\"Order processing\\"}"))
+                        .content("{\"name\":\"orders-api\",\"description\":\"Order processing\"}"))
                 .andExpect(status().isCreated());
     }
 
