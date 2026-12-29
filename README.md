@@ -13,23 +13,38 @@ PulseOps is a production-oriented operations platform built to demonstrate moder
 
 ## Run locally
 
-Requirements: JDK 21 and Maven (or use the Maven wrapper).
+### Prerequisites
+- JDK 21
+- Apache Maven 3.9 or later
 
-The default profile uses an in-memory H2 database. The configured demo accounts read their passwords from environment variables, so set them before starting the app:
+Verify the tools are available:
+
+```bash
+java -version
+mvn -version
+```
+
+The default configuration uses an in-memory H2 database and seeds three local accounts. Set a password for each account before starting the application:
 
 ```bash
 export PULSEOPS_VIEWER_PASSWORD='replace-with-a-local-password'
 export PULSEOPS_OPERATOR_PASSWORD='replace-with-a-local-password'
 export PULSEOPS_ADMIN_PASSWORD='replace-with-a-local-password'
-./mvnw spring-boot:run
+mvn spring-boot:run
 ```
 
-On Windows PowerShell, use `$env:PULSEOPS_VIEWER_PASSWORD = '...'` (and likewise for the operator and admin variables) before running `./mvnw spring-boot:run`.
+On Windows PowerShell, set the variables with `$env:PULSEOPS_VIEWER_PASSWORD = '...'` (and likewise for the operator and admin variables), then run `mvn spring-boot:run`.
 
-Run the same verification command used by CI:
+The application starts at `http://localhost:8080`. Its versioned API base URL is:
+
+```text
+http://localhost:8080/api/v1
+```
+
+Run the complete verification suite (unit and integration tests):
 
 ```bash
-./mvnw --batch-mode --no-transfer-progress verify
+mvn --batch-mode --no-transfer-progress verify
 ```
 
 ## Authentication and authorization
@@ -58,6 +73,17 @@ Registration and login are public; operational API routes require the relevant p
 - `GET /api/v1/cache/metrics` — cache invalidation counters.
 
 ### Services
+
+All service examples below use the base API URL `http://localhost:8080/api/v1`. First, log in as the local operator account to obtain a token:
+
+```bash
+curl --request POST http://localhost:8080/api/v1/auth/login \
+  --header "Content-Type: application/json" \
+  --data '{"username":"operator","password":"<PULSEOPS_OPERATOR_PASSWORD>"}'
+```
+
+The response contains `token`, `expiresAt`, `username`, and `role`. Copy the token value and use it as `<token>` in the following requests.
+
 - `GET /api/v1/services` — list services, ordered by name.
 - `GET /api/v1/services?status=DEGRADED` — filter by status.
 - `GET /api/v1/services/{id}` — retrieve one service.
@@ -66,13 +92,41 @@ Registration and login are public; operational API routes require the relevant p
 - `PATCH /api/v1/services/{id}/status` — update status; requires write permission.
 - `DELETE /api/v1/services/{id}` — delete a service; requires admin permission.
 
-Create-service request:
+Create a monitored service:
+
+```bash
+curl --request POST http://localhost:8080/api/v1/services \
+  --header "Authorization: Bearer <token>" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "name": "payments-api",
+    "description": "Processes customer payments"
+  }'
+```
+
+A successful request returns HTTP `201 Created` and a service object:
 
 ```json
 {
+  "id": "generated-uuid",
   "name": "payments-api",
-  "description": "Processes customer payments"
+  "description": "Processes customer payments",
+  "status": "OPERATIONAL"
 }
+```
+
+List services:
+
+```bash
+curl http://localhost:8080/api/v1/services \
+  --header "Authorization: Bearer <token>"
+```
+
+The response is a JSON array of service objects with the same fields shown above. Fetch one service by replacing `<service-id>` with the `id` returned when the service was created:
+
+```bash
+curl http://localhost:8080/api/v1/services/<service-id> \
+  --header "Authorization: Bearer <token>"
 ```
 
 ### Incidents
@@ -100,15 +154,6 @@ Create-incident request:
 }
 ```
 
-### Authentication example
-
-After logging in, use the returned token for protected endpoints:
-
-```bash
-curl --header "Authorization: Bearer <token>" \
-  http://localhost:8080/api/v1/services
-```
-
 ## Caching
 
 PulseOps includes an opt-in Redis cache layer for high-frequency service and incident reads.
@@ -122,7 +167,7 @@ PulseOps includes an opt-in Redis cache layer for high-frequency service and inc
 
 ## CI
 
-GitHub Actions runs `./mvnw --batch-mode --no-transfer-progress verify` on pushes to `main` and pull requests targeting `main`. A green run applies only to the exact commit SHA shown on the workflow run; after merging, check the new `main` run as well.
+GitHub Actions runs `mvn --batch-mode --no-transfer-progress verify` on pushes to `main` and pull requests targeting `main`. A green run applies only to the exact commit SHA shown on the workflow run; after merging, check the new `main` run as well.
 
 ## Request correlation IDs
 
